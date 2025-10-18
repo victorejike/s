@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku Solver</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --board-bg: #f5f5f5;
+            --cell-border: #cccccc;
+            --cell-bg: #ffffff;
+            --given-color: #000000;
+            --solved-color: #1a73e8;
+            --btn-bg: #1a73e8;
+            --btn-text: #ffffff;
+            --btn-hover: #0d5bb9;
+            --error-color: #d93025;
+            --success-color: #0f9d58;
+        }
+
+        .dark-mode {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --board-bg: #1e1e1e;
+            --cell-border: #333333;
+            --cell-bg: #2d2d2d;
+            --given-color: #ffffff;
+            --solved-color: #8ab4f8;
+            --btn-bg: #8ab4f8;
+            --btn-text: #121212;
+            --btn-hover: #a8c7fa;
+            --error-color: #f28b82;
+            --success-color: #81c995;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--cell-border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--text-color);
+        }
+
+        .theme-toggle {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--btn-hover);
+        }
+
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .sudoku-board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 450px;
+            height: 450px;
+            background-color: var(--board-bg);
+            border: 2px solid var(--cell-border);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background-color: var(--cell-bg);
+            border: 1px solid var(--cell-border);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .cell:hover {
+            background-color: color-mix(in srgb, var(--cell-bg) 90%, var(--btn-bg) 10%);
+        }
+
+        .cell.given {
+            color: var(--given-color);
+            font-weight: bold;
+        }
+
+        .cell.solved {
+            color: var(--solved-color);
+        }
+
+        .cell:nth-child(3n) {
+            border-right: 2px solid var(--cell-border);
+        }
+
+        .cell:nth-child(9n) {
+            border-right: 1px solid var(--cell-border);
+        }
+
+        .cell:nth-child(n+19):nth-child(-n+27),
+        .cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid var(--cell-border);
+        }
+
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-section, .solve-section {
+            background-color: var(--board-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-section h3, .solve-section h3 {
+            margin-bottom: 15px;
+            color: var(--text-color);
+        }
+
+        .input-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+            flex: 1;
+        }
+
+        .btn:hover {
+            background: var(--btn-hover);
+        }
+
+        .solve-btn {
+            background: var(--success-color);
+            font-weight: bold;
+            width: 100%;
+            padding: 12px;
+        }
+
+        .solve-btn:hover {
+            background: color-mix(in srgb, var(--success-color) 90%, #000000 10%);
+        }
+
+        .string-input {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #sudoku-string {
+            width: 100%;
+            height: 120px;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--cell-border);
+            background-color: var(--cell-bg);
+            color: var(--text-color);
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .status-message.error {
+            background-color: color-mix(in srgb, var(--error-color) 20%, transparent);
+            color: var(--error-color);
+        }
+
+        .status-message.success {
+            background-color: color-mix(in srgb, var(--success-color) 20%, transparent);
+            color: var(--success-color);
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .sudoku-board {
+                width: 90vw;
+                height: 90vw;
+                max-width: 400px;
+                max-height: 400px;
+            }
+            
+            .cell {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <header>
+            <h1>Sudoku Solver</h1>
+            <button id="theme-toggle" class="theme-toggle">🌙 Dark Mode</button>
+        </header>
+        
+        <div class="game-container">
+            <div class="sudoku-board" id="sudoku-board">
+                <!-- Sudoku grid will be generated by JavaScript -->
+            </div>
+            
+            <div class="controls">
+                <div class="input-section">
+                    <h3>Input Sudoku</h3>
+                    <div class="input-options">
+                        <button id="clear-btn" class="btn">Clear Board</button>
+                        <button id="example-btn" class="btn">Load Example</button>
+                    </div>
+                    <div class="string-input">
+                        <label for="sudoku-string">Or paste 9 strings (like ".96.4...1"):</label>
+                        <textarea id="sudoku-string" placeholder='Enter 9 strings, one per line'></textarea>
+                        <button id="load-string-btn" class="btn">Load from Strings</button>
+                    </div>
+                </div>
+                
+                <div class="solve-section">
+                    <button id="solve-btn" class="btn solve-btn">Solve Sudoku</button>
+                    <div id="status-message" class="status-message"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Sudoku solver implementation in JavaScript (simulating Go backend)
+        class SudokuSolver {
+            solve(board) {
+                // Create a deep copy of the board
+                const solution = board.map(row => [...row]);
+                
+                if (this.solveSudoku(solution)) {
+                    return { solution, error: null };
+                } else {
+                    return { solution: null, error: "No solution exists for this Sudoku" };
+                }
+            }
+
+            solveSudoku(board) {
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        if (board[i][j] === 0) {
+                            for (let num = 1; num <= 9; num++) {
+                                if (this.isValid(board, i, j, num)) {
+                                    board[i][j] = num;
+                                    if (this.solveSudoku(board)) {
+                                        return true;
+                                    }
+                                    board[i][j] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            isValid(board, row, col, num) {
+                // Check row
+                for (let i = 0; i < 9; i++) {
+                    if (board[row][i] === num) {
+                        return false;
+                    }
+                }
+
+                // Check column
+                for (let i = 0; i < 9; i++) {
+                    if (board[i][col] === num) {
+                        return false;
+                    }
+                }
+
+                // Check 3x3 box
+                const startRow = Math.floor(row / 3) * 3;
+                const startCol = Math.floor(col / 3) * 3;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[startRow + i][startCol + j] === num) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+            parseInput(strings) {
+                if (strings.length !== 9) {
+                    return { board: null, error: "Expected 9 lines of input" };
+                }
+
+                const board = Array(9).fill().map(() => Array(9).fill(0));
+                
+                for (let i = 0; i < 9; i++) {
+                    const line = strings[i];
+                    if (line.length !== 9) {
+                        return { board: null, error: "Each line must have exactly 9 characters" };
+                    }
+
+                    for (let j = 0; j < 9; j++) {
+                        const char = line[j];
+                        if (char === '.') {
+                            board[i][j] = 0;
+                        } else if (char >= '1' && char <= '9') {
+                            board[i][j] = parseInt(char);
+                        } else {
+                            return { board: null, error: `Invalid character '${char}' in input` };
+                        }
+                    }
+                }
+
+                return { board, error: null };
+            }
+        }
+
+        // Frontend application
+        document.addEventListener('DOMContentLoaded', function() {
+            const sudokuBoard = document.getElementById('sudoku-board');
+            const themeToggle = document.getElementById('theme-toggle');
+            const clearBtn = document.getElementById('clear-btn');
+            const exampleBtn = document.getElementById('example-btn');
+            const solveBtn = document.getElementById('solve-btn');
+            const loadStringBtn = document.getElementById('load-string-btn');
+            const sudokuString = document.getElementById('sudoku-string');
+            const statusMessage = document.getElementById('status-message');
+            
+            let board = Array(9).fill().map(() => Array(9).fill(0));
+            let givenCells = Array(9).fill().map(() => Array(9).fill(false));
+            const solver = new SudokuSolver();
+            
+            // Initialize the Sudoku board
+            function initializeBoard() {
+                sudokuBoard.innerHTML = '';
+                
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = i;
+                        cell.dataset.col = j;
+                        
+                        if (board[i][j] !== 0) {
+                            cell.textContent = board[i][j];
+                            if (givenCells[i][j]) {
+                                cell.classList.add('given');
+                            } else {
+                                cell.classList.add('solved');
+                            }
+                        }
+                        
+                        cell.addEventListener('click', handleCellClick);
+                        sudokuBoard.appendChild(cell);
+                    }
+                }
+            }
+            
+            // Handle cell click for manual input
+            function handleCellClick(event) {
+                const row = parseInt(event.target.dataset.row);
+                const col = parseInt(event.target.dataset.col);
+                
+                // Don't allow editing of given cells
+                if (givenCells[row][col]) return;
+                
+                let currentValue = board[row][col] || 0;
+                let newValue = (currentValue % 9) + 1;
+                
+                // If we've cycled through all numbers, clear the cell
+                if (currentValue === 9) {
+                    newValue = 0;
+                }
+                
+                board[row][col] = newValue;
+                updateBoardDisplay();
+            }
+            
+            // Update the visual representation of the board
+            function updateBoardDisplay() {
+                const cells = document.querySelectorAll('.cell');
+                
+                cells.forEach(cell => {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    const value = board[row][col];
+                    
+                    cell.textContent = value !== 0 ? value : '';
+                    
+                    // Update cell classes
+                    cell.classList.remove('given', 'solved');
+                    if (givenCells[row][col]) {
+                        cell.classList.add('given');
+                    } else if (value !== 0) {
+                        cell.classList.add('solved');
+                    }
+                });
+            }
+            
+            // Clear the board
+            function clearBoard() {
+                board = Array(9).fill().map(() => Array(9).fill(0));
+                givenCells = Array(9).fill().map(() => Array(9).fill(false));
+                updateBoardDisplay();
+                clearStatusMessage();
+            }
+            
+            // Load example Sudoku
+            function loadExample() {
+                const example = [
+                    ".96.4...1",
+                    "1...6...4",
+                    "5.481.39.",
+                    "..795..43",
+                    ".3..8....",
+                    "4.5.23.18",
+                    ".1.63..59",
+                    ".59.7.83.",
+                    "..359...7"
+                ];
+                
+                loadBoardFromStrings(example);
+                sudokuString.value = example.join('\n');
+            }
+            
+            // Load board from string array
+            function loadBoardFromStrings(strings) {
+                clearBoard();
+                
+                for (let i = 0; i < 9; i++) {
+                    const row = strings[i];
+                    for (let j = 0; j < 9; j++) {
+                        const char = row[j];
+                        if (char !== '.') {
+                            board[i][j] = parseInt(char);
+                            givenCells[i][j] = true;
+                        }
+                    }
+                }
+                
+                updateBoardDisplay();
+            }
+            
+            // Solve the Sudoku using the solver
+            function solveSudoku() {
+                clearStatusMessage();
+                
+                // Convert board to the format expected by the solver
+                const boardStrings = board.map(row => 
+                    row.map(cell => cell === 0 ? '.' : cell.toString()).join('')
+                );
+                
+                const { board: parsedBoard, error: parseError } = solver.parseInput(boardStrings);
+                
+                if (parseError) {
+                    showStatusMessage(parseError, 'error');
+                    return;
+                }
+                
+                const { solution, error: solveError } = solver.solve(parsedBoard);
+                
+                if (solveError) {
+                    showStatusMessage(solveError, 'error');
+                } else {
+                    // Update the board with the solution
+                    for (let i = 0; i < 9; i++) {
+                        for (let j = 0; j < 9; j++) {
+                            board[i][j] = solution[i][j];
+                        }
+                    }
+                    updateBoardDisplay();
+                    showStatusMessage('Sudoku solved successfully!', 'success');
+                }
+            }
+            
+            // Load board from textarea
+            function loadFromString() {
+                const input = sudokuString.value.trim();
+                if (!input) {
+                    showStatusMessage('Please enter Sudoku strings', 'error');
+                    return;
+                }
+                
+                const lines = input.split('\n').filter(line => line.trim() !== '');
+                
+                if (lines.length !== 9) {
+                    showStatusMessage('Please enter exactly 9 lines', 'error');
+                    return;
+                }
+                
+                for (let line of lines) {
+                    if (line.length !== 9) {
+                        showStatusMessage('Each line must have exactly 9 characters', 'error');
+                        return;
+                    }
+                    
+                    if (!/^[1-9.]+$/.test(line)) {
+                        showStatusMessage('Lines can only contain digits 1-9 or dots (.)', 'error');
+                        return;
+                    }
+                }
+                
+                loadBoardFromStrings(lines);
+                clearStatusMessage();
+            }
+            
+            // Show status message
+            function showStatusMessage(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = `status-message ${type}`;
+            }
+            
+            // Clear status message
+            function clearStatusMessage() {
+                statusMessage.textContent = '';
+                statusMessage.className = 'status-message';
+            }
+            
+            // Toggle dark/light mode
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                document.body.classList.toggle('light-mode');
+                
+                if (document.body.classList.contains('dark-mode')) {
+                    themeToggle.textContent = '☀️ Light Mode';
+                } else {
+                    themeToggle.textContent = '🌙 Dark Mode';
+                }
+            });
+            
+            // Event listeners
+            clearBtn.addEventListener('click', clearBoard);
+            exampleBtn.addEventListener('click', loadExample);
+            solveBtn.addEventListener('click', solveSudoku);
+            loadStringBtn.addEventListener('click', loadFromString);
+            
+            // Initialize the board
+            initializeBoard();
+        });
+    </script>
+</body>
+</html>
